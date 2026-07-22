@@ -1,0 +1,60 @@
+.sensor-ui-fixed {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  background: rgba(10, 10, 15, 0.9);
+  border: 1px solid var(--accent-blue);
+  padding: 15px;
+  border-radius: 4px;
+  width: 320px;
+  color: var(--text-primary);
+  font-family: 'Inter', sans-serif;
+  box-shadow: 0 0 20px rgba(0, 210, 255, 0.2);
+  z-index: 50;
+  animation: fadeIn 0.5s ease-out;
+}
+
+.sensor-ui-header {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--accent-blue);
+  margin-bottom: 8px;
+  text-transform: uppercase;
+}
+
+.sensor-ui-data.alert {
+  color: var(--accent-red);
+  font-weight: 600;
+  margin-bottom: 8px;
+  padding: 4px;
+  background: rgba(255, 51, 51, 0.1);
+  border-left: 3px solid var(--accent-red);
+}
+
+.sensor-ui-desc {
+  font-size: 0.75rem;
+  color: #aaa;
+  line-height: 1.4;
+}
+
+.dashboard-warning {
+  color: var(--accent-red);
+  font-family: 'Outfit', sans-serif;
+  font-weight: 700;
+  font-size: 1.2rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  text-shadow: 0 0 10px var(--accent-red);
+  animation: flash 1s infinite;
+  white-space: nowrap;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes flash {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}

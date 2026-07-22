@@ -1,0 +1,63 @@
+.mode-picker {
+  position: absolute;
+  bottom: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: auto;
+  gap: 20px;
+  font-family: 'Outfit', sans-serif;
+  z-index: 100;
+}
+
+.mode-picker-header h1 {
+  font-size: 1rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.5);
+  margin-bottom: 10px;
+}
+
+.mode-picker-btns {
+  display: flex;
+  gap: 15px;
+  background: rgba(20, 20, 20, 0.8);
+  padding: 8px;
+  border-radius: 8px;
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.mode-picker-btns button {
+  background: transparent;
+  border: none;
+  color: #888;
+  font-family: 'Outfit', sans-serif;
+  font-size: 1rem;
+  cursor: pointer;
+  padding: 8px 16px;
+  transition: all 0.3s ease;
+  position: relative;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.mode-picker-btns button span {
+  color: transparent;
+  transition: color 0.3s ease;
+}
+
+.mode-picker-btns button:hover {
+  color: #fff;
+}
+
+.mode-picker-btns button.active {
+  color: #fff;
+  text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+}
+
+.mode-picker-btns button.active span {
+  color: var(--accent-blue);
+}
