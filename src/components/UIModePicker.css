@@ -1,63 +1,65 @@
 .mode-picker {
   position: absolute;
-  bottom: 40px;
+  bottom: 30px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
   align-items: center;
   pointer-events: auto;
-  gap: 20px;
+  gap: 12px;
   font-family: 'Outfit', sans-serif;
   z-index: 100;
-}
-
-.mode-picker-header h1 {
-  font-size: 1rem;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.5);
-  margin-bottom: 10px;
+  max-width: 95vw;
 }
 
 .mode-picker-btns {
   display: flex;
-  gap: 15px;
-  background: rgba(20, 20, 20, 0.8);
-  padding: 8px;
-  border-radius: 8px;
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  background: rgba(14, 18, 26, 0.85);
+  padding: 6px 12px;
+  border-radius: 30px;
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(0, 229, 255, 0.2);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
 }
 
 .mode-picker-btns button {
   background: transparent;
-  border: none;
-  color: #888;
+  border: 1px solid transparent;
+  color: #7d8b9e;
   font-family: 'Outfit', sans-serif;
-  font-size: 1rem;
+  font-size: 0.85rem;
+  font-weight: 500;
   cursor: pointer;
-  padding: 8px 16px;
-  transition: all 0.3s ease;
+  padding: 8px 14px;
+  border-radius: 20px;
+  transition: all 0.25s ease;
   position: relative;
   text-transform: uppercase;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
 }
 
 .mode-picker-btns button span {
   color: transparent;
-  transition: color 0.3s ease;
+  transition: color 0.25s ease;
 }
 
 .mode-picker-btns button:hover {
-  color: #fff;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.06);
 }
 
 .mode-picker-btns button.active {
-  color: #fff;
-  text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+  color: #00e5ff;
+  background: rgba(0, 229, 255, 0.12);
+  border-color: rgba(0, 229, 255, 0.4);
+  text-shadow: 0 0 12px rgba(0, 229, 255, 0.6);
 }
 
 .mode-picker-btns button.active span {
-  color: var(--accent-blue);
+  color: #00e5ff;
 }

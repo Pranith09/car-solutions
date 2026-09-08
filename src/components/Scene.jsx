@@ -1,9 +1,34 @@
-import React, { useRef } from 'react';
+import React, { useRef, useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF, Html, Environment } from '@react-three/drei';
-import { useControls } from 'leva';
 import DrunkSimulation from './DrunkSimulation';
+import DrowsySimulation from './DrowsySimulation';
+import FuelEcoSimulation from './FuelEcoSimulation';
+import CoolingSimulation from './CoolingSimulation';
+import CabinCoolingSimulation from './CabinCoolingSimulation';
+import InteriorDetails from './InteriorDetails';
+
+// Tuned positioning constants
+const CAR_OPACITY = 0.25;
+const CAR_WIREFRAME = false;
+const XRAY_GLOW = true;
+
+const DUMMY_X = 1.3;
+const DUMMY_Y = 2.4;
+const DUMMY_Z = -0.3;
+const DUMMY_SCALE = 2.0;
+const DUMMY_ROT_X = 0.25;
+const DUMMY_ROT_Y = 3.14;
+const DUMMY_ROT_Z = 0.0;
+
+const SENSOR_X = 1.25;
+const SENSOR_Y = 2.85;
+const SENSOR_Z = -1.9;
+
+const ENGINE_X = 0.0;
+const ENGINE_Y = 1.8;
+const ENGINE_Z = -4.8;
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -21,12 +46,48 @@ class ErrorBoundary extends React.Component {
   }
 }
 
-function CarModelLoader() {
+function CarModelLoader({ opacity = CAR_OPACITY, isWireframe = CAR_WIREFRAME, xrayGlow = XRAY_GLOW }) {
   const { scene } = useGLTF('/scene.gltf');
-  return <primitive object={scene} position={[0, -1, 0]} scale={[3, 3, 3]} />;
+
+  // Traverse and apply translucency / X-ray glass effect to car chassis and panels
+  const translucentScene = useMemo(() => {
+    const clone = scene.clone(true);
+    clone.traverse((child) => {
+      if (child.isMesh && child.material) {
+        if (Array.isArray(child.material)) {
+          child.material = child.material.map((mat) => {
+            const m = mat.clone();
+            m.transparent = true;
+            m.opacity = opacity;
+            m.depthWrite = opacity > 0.85;
+            if (isWireframe) m.wireframe = true;
+            if (xrayGlow) {
+              m.emissive = new THREE.Color('#0066cc');
+              m.emissiveIntensity = 0.25;
+            }
+            return m;
+          });
+        } else {
+          const m = child.material.clone();
+          m.transparent = true;
+          m.opacity = opacity;
+          m.depthWrite = opacity > 0.85;
+          if (isWireframe) m.wireframe = true;
+          if (xrayGlow) {
+            m.emissive = new THREE.Color('#0066cc');
+            m.emissiveIntensity = 0.25;
+          }
+          child.material = m;
+        }
+      }
+    });
+    return clone;
+  }, [scene, opacity, isWireframe, xrayGlow]);
+
+  return <primitive object={translucentScene} position={[0, -1, 0]} scale={[3, 3, 3]} />;
 }
 
-function SafeCarModel() {
+function SafeCarModel({ opacity, isWireframe, xrayGlow }) {
   return (
     <ErrorBoundary fallback={
       <mesh position={[0, -0.5, 0]}>
@@ -42,63 +103,92 @@ function SafeCarModel() {
       </mesh>
     }>
       <React.Suspense fallback={null}>
-        <CarModelLoader />
+        <CarModelLoader opacity={opacity} isWireframe={isWireframe} xrayGlow={xrayGlow} />
       </React.Suspense>
     </ErrorBoundary>
   );
 }
 
-export default function Scene({ mode }) {
+export default function Scene({ mode, onPhaseUpdate }) {
   const dummyRef = useRef();
-
-  // Add Leva UI Controls so the user can perfectly place the dummy inside their specific car model
-  const { dummyX, dummyY, dummyZ, dummyScale, dummyRotX, dummyRotY, dummyRotZ, sensorX, sensorY, sensorZ } = useControls('Align Dummy & Sensor', {
-    dummyX: { value: -0.8, min: -5, max: 5, step: 0.05 },
-    dummyY: { value: 0.3, min: -5, max: 5, step: 0.05 },
-    dummyZ: { value: 0.3, min: -5, max: 5, step: 0.05 },
-    dummyScale: { value: 1, min: 0.1, max: 3, step: 0.05 },
-    dummyRotX: { value: 0.1, min: -Math.PI, max: Math.PI, step: 0.05 },
-    dummyRotY: { value: Math.PI, min: -Math.PI, max: Math.PI, step: 0.05 },
-    dummyRotZ: { value: 0, min: -Math.PI, max: Math.PI, step: 0.05 },
-    sensorX: { value: -0.8, min: -5, max: 5, step: 0.05 },
-    sensorY: { value: 0.3, min: -5, max: 5, step: 0.05 },
-    sensorZ: { value: 1.6, min: -5, max: 5, step: 0.05 }
-  });
+  const dummyHeadRef = useRef();
+  const [drowsyState, setDrowsyState] = useState({ isNodding: false, isAlarm: false, nodAngle: 0 });
 
   useFrame((state) => {
     if (dummyRef.current) {
       // Bobbing motion relative to base Y
-      dummyRef.current.position.y = dummyY + Math.sin(state.clock.elapsedTime * 2) * 0.05;
-      dummyRef.current.rotation.z = dummyRotZ + Math.sin(state.clock.elapsedTime * 0.5) * 0.05;
+      dummyRef.current.position.y = DUMMY_Y + Math.sin(state.clock.elapsedTime * 2) * 0.05;
+      dummyRef.current.rotation.z = DUMMY_ROT_Z + Math.sin(state.clock.elapsedTime * 0.5) * 0.05;
+    }
+
+    // Driver head nodding kinematics in Fatigue mode
+    if (dummyHeadRef.current) {
+      if (mode === 'drowsy') {
+        dummyHeadRef.current.rotation.x = 0.2 + drowsyState.nodAngle;
+      } else {
+        dummyHeadRef.current.rotation.x = 0.2;
+      }
     }
   });
 
   return (
     <group>
-      <ambientLight intensity={0.2} />
-      <directionalLight position={[5, 10, 5]} intensity={1.5} />
+      <ambientLight intensity={0.5} />
+      <directionalLight position={[5, 10, 5]} intensity={1.8} />
       <Environment preset="city" />
       
-      {/* Photorealistic GLTF Car Model */}
-      <SafeCarModel />
+      {/* Translucent / X-ray GLTF Car Model */}
+      <SafeCarModel opacity={CAR_OPACITY} isWireframe={CAR_WIREFRAME} xrayGlow={XRAY_GLOW} />
+
+      {/* Realistic Interior Mechanical & Cockpit Details */}
+      <InteriorDetails 
+        steeringPos={[SENSOR_X, SENSOR_Y, SENSOR_Z]} 
+        isCutoff={mode === 'drunk'} 
+      />
 
       {/* The Dummy (Driver) */}
-      <group ref={dummyRef} position={[dummyX, dummyY, dummyZ]} rotation={[dummyRotX, dummyRotY, dummyRotZ]} scale={dummyScale}>
+      <group ref={dummyRef} position={[DUMMY_X, DUMMY_Y, DUMMY_Z]} rotation={[DUMMY_ROT_X, DUMMY_ROT_Y, DUMMY_ROT_Z]} scale={DUMMY_SCALE}>
         <mesh position={[0, -0.2, 0]}>
           <boxGeometry args={[0.8, 1.2, 0.4]} />
           <meshStandardMaterial color="#444" />
         </mesh>
-        <mesh position={[0, 0.6, 0]} rotation={[0.2, 0.1, 0]}>
+        <mesh ref={dummyHeadRef} position={[0, 0.6, 0]} rotation={[0.2, 0.1, 0]}>
           <sphereGeometry args={[0.25, 32, 32]} />
-          <meshStandardMaterial color="#666" />
+          <meshStandardMaterial color={drowsyState.isAlarm && mode === 'drowsy' ? '#ff3344' : '#666'} />
         </mesh>
       </group>
 
-      {/* Drunk Simulation Overlay & Interactions */}
+      {/* 1. Alcohol Interlock Simulation & Mechanical Engine Base */}
       <DrunkSimulation 
         isActive={mode === 'drunk'} 
-        dummyPosition={[dummyX, dummyY + 0.3 * dummyScale, dummyZ]} 
-        sensorPosition={[sensorX, sensorY, sensorZ]} 
+        dummyPosition={[DUMMY_X, DUMMY_Y + 0.3 * DUMMY_SCALE, DUMMY_Z]} 
+        sensorPosition={[SENSOR_X, SENSOR_Y, SENSOR_Z]}
+        enginePosition={[ENGINE_X, ENGINE_Y, ENGINE_Z]}
+        onPhaseUpdate={onPhaseUpdate}
+      />
+
+      {/* 2. Driver Fatigue & Drowsiness Prevention */}
+      <DrowsySimulation 
+        isActive={mode === 'drowsy'}
+        sensorPosition={[SENSOR_X, SENSOR_Y, SENSOR_Z]}
+        dummyPosition={[DUMMY_X, DUMMY_Y + 0.3 * DUMMY_SCALE, DUMMY_Z]}
+        onDrowsyUpdate={setDrowsyState}
+      />
+
+      {/* 3. Fuel Efficiency & Eco Dynamics */}
+      <FuelEcoSimulation 
+        isActive={mode === 'fuel'} 
+      />
+
+      {/* 4. Engine Thermal Management (Engine Cooling) */}
+      <CoolingSimulation 
+        isActive={mode === 'engineCooling'} 
+        enginePosition={[ENGINE_X, ENGINE_Y, ENGINE_Z]}
+      />
+
+      {/* 5. Interior Cabin HVAC Cooling */}
+      <CabinCoolingSimulation 
+        isActive={mode === 'cabinCooling'} 
       />
     </group>
   );
