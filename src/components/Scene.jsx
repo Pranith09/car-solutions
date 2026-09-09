@@ -9,7 +9,7 @@ import CoolingSimulation from './CoolingSimulation';
 import CabinCoolingSimulation from './CabinCoolingSimulation';
 import InteriorDetails from './InteriorDetails';
 
-// Tuned positioning constants
+// Positioning and alignment constants
 const CAR_OPACITY = 0.25;
 const CAR_WIREFRAME = false;
 const XRAY_GLOW = true;
@@ -112,13 +112,14 @@ function SafeCarModel({ opacity, isWireframe, xrayGlow }) {
 export default function Scene({ mode, onPhaseUpdate }) {
   const dummyRef = useRef();
   const dummyHeadRef = useRef();
-  const [drowsyState, setDrowsyState] = useState({ isNodding: false, isAlarm: false, nodAngle: 0 });
+  const carGroupRef = useRef();
+  const [drowsyState, setDrowsyState] = useState({ isNodding: false, isAlarm: false, nodAngle: 0, driftOffset: 0 });
 
   useFrame((state) => {
     if (dummyRef.current) {
       // Bobbing motion relative to base Y
       dummyRef.current.position.y = DUMMY_Y + Math.sin(state.clock.elapsedTime * 2) * 0.05;
-      dummyRef.current.rotation.z = DUMMY_ROT_Z + Math.sin(state.clock.elapsedTime * 0.5) * 0.05;
+      dummyRef.current.rotation.z = DUMMY_ROT_Z + (mode === 'drowsy' ? drowsyState.driftOffset * 0.2 : 0) + Math.sin(state.clock.elapsedTime * 0.5) * 0.05;
     }
 
     // Driver head nodding kinematics in Fatigue mode
@@ -129,10 +130,21 @@ export default function Scene({ mode, onPhaseUpdate }) {
         dummyHeadRef.current.rotation.x = 0.2;
       }
     }
+
+    // Subtle vehicle drift in Fatigue mode
+    if (carGroupRef.current) {
+      if (mode === 'drowsy') {
+        carGroupRef.current.position.x = drowsyState.driftOffset * 0.6;
+        carGroupRef.current.rotation.y = drowsyState.driftOffset * 0.08;
+      } else {
+        carGroupRef.current.position.x = 0;
+        carGroupRef.current.rotation.y = 0;
+      }
+    }
   });
 
   return (
-    <group>
+    <group ref={carGroupRef}>
       <ambientLight intensity={0.5} />
       <directionalLight position={[5, 10, 5]} intensity={1.8} />
       <Environment preset="city" />
